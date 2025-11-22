@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cute Bouncing Ball Game</title>
+    <style>
+        body {
+            margin:0;
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg,#ffe6f0,#ffd6e8,#ffedf7);
+            color:#5a2a45;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            min-height:100vh;
+            text-align:center;
+        }
+
+        .section { display:none; }
+        .active { display:block; }
+
+        .menu-box {
+            background: rgba(255,255,255,0.95);
+            padding: 8vh 5vw;
+            border-radius: 40px;
+            width:90vw;
+            max-width:700px;
+            min-width:320px;
+            box-shadow:0 12px 30px rgba(0,0,0,0.15);
+            backdrop-filter: blur(6px);
+            box-sizing: border-box;
+        }
+
+        h1 { font-size:clamp(2.8rem,8vw,4rem); margin-bottom:2rem; }
+        h2 { font-size:clamp(1.8rem,6vw,2.5rem); margin-top:0; }
+
+        .btn {
+            display:inline-block;
+            padding:2rem 4rem;
+            margin-top:2rem;
+            background: linear-gradient(135deg,#ff85c1,#ff69b4);
+            color:white;
+            border:none;
+            border-radius:30px;
+            font-size: clamp(2rem,6vw,3rem);
+            cursor:pointer;
+            text-decoration:none;
+            transition:0.2s;
+            box-shadow:0 8px 25px rgba(255,105,180,0.4);
+        }
+        .btn:hover { transform: scale(1.1); box-shadow:0 10px 35px rgba(255,105,180,0.5); }
+
+        /* AUDIO BAR */
+        .audio-bar {
+            display:flex;
+            align-items:center;
+            gap:1rem;
+            margin-top:2rem;
+            flex-wrap:wrap;
+            justify-content:center;
+        }
+
+        .audio-title-wrapper {
+            flex:1;
+            min-width:250px;
+            max-width:500px;
+            overflow:hidden;
+            border-radius:30px;
+            box-shadow:0 8px 25px rgba(255,105,180,0.4);
+        }
+
+        .audio-title {
+            display:inline-block;
+            padding:2rem 2.5rem;
+            background:linear-gradient(135deg,#ffc8e8,#ff9ec4);
+            color:white;
+            font-size: clamp(2rem,6vw,3rem);
+            white-space: nowrap;
+            animation: scroll 12s linear infinite;
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        .music-btn {
+            padding:2rem 3rem;
+            font-size: clamp(2rem,6vw,3rem);
+            border:none;
+            border-radius:30px;
+            background:linear-gradient(135deg,#ff85c1,#ff69b4);
+            color:white;
+            cursor:pointer;
+            box-shadow:0 8px 25px rgba(255,105,180,0.4);
+            transition:0.2s;
+        }
+        .music-btn:hover { transform:scale(1.05); box-shadow:0 10px 30px rgba(255,105,180,0.5); }
+
+        .tooltip {
+            margin-top:1rem;
+            font-size: 200%;
+            color:#5a2a45;
+        }
+
+        /* GAME CANVAS */
+        #gameCanvas {
+            background:#ffe6f0;
+            border:2px solid #ff69b4;
+            border-radius:15px;
+            touch-action:none;
+            margin-top:2rem;
+        }
+
+        /* MOBILE */
+        @media(max-width:480px){
+            .menu-box { padding:12vh 6vw; }
+            h1 { margin-bottom:1.8rem; }
+            .btn, .music-btn, .audio-title { padding:1.5rem 3rem; font-size:2rem; }
+            .audio-title-wrapper { min-width:200px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- AUDIO ELEMENT -->
+<audio id="pndAudio" src="audio/BreakFromToronto.mp3"></audio>
+
+<!-- MAIN MENU -->
+<div id="menu" class="section active menu-box">
+    <h1>🎀 Cute Bouncing Ball 🎀</h1>
+    <h2>Highest Score: <b><?php echo $highscore; ?></b></h2>
+
+    <button class="btn" id="startGameBtn">Play Game 💗</button>
+
+    <div class="audio-bar">
+        <div class="audio-title-wrapper">
+            <div class="audio-title" id="musicTitle">"Break from Toronto" by PARTYNEXTDOOR</div>
+        </div>
+        <button class="music-btn" id="playBtn">Play ▶️</button>
+        <button class="music-btn" id="pauseBtn">Pause ⏸️</button>
+        <button class="music-btn" id="reverseBtn">Repeat 🔁</button>
+    </div>
+    <div class="tooltip">For my favorite PND girl 🎵</div>
+</div>
+
+<!-- GAME SECTION -->
+<div id="game" class="section menu-box">
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <button class="btn" id="backMenuBtn">Back to Menu</button>
+
+    <div class="audio-bar">
+        <div class="audio-title-wrapper">
+            <div class="audio-title" id="musicTitleGame">"Break from Toronto" by PARTYNEXTDOOR</div>
+        </div>
+        <button class="music-btn" id="pauseBtnGame">▶️ | ⏸️</button>
+        <button class="music-btn" id="reverseBtnGame">Repeat 🔁</button>
+    </div>
+    <div class="tooltip">For my favorite PND girl 🎵</div>
+</div>
+
+<script>
+// --- AUDIO LOGIC ---
+const audio = document.getElementById("pndAudio");
+
+// MENU AUDIO CONTROLS
+document.getElementById("playBtn").addEventListener("click",()=>audio.play());
+document.getElementById("pauseBtn").addEventListener("click",()=>{
+    if(audio.paused){ audio.play(); this.textContent="Pause ⏸️"; }
+    else { audio.pause(); this.textContent="Play ▶️"; }
+});
+document.getElementById("reverseBtn").addEventListener("click",()=>{ audio.currentTime=0; audio.play(); });
+
+// GAME AUDIO CONTROLS
+document.getElementById("pauseBtnGame").addEventListener("click",()=>{
+    if(audio.paused){ audio.play(); this.textContent="Pause ⏸️"; }
+    else { audio.pause(); this.textContent="Play ▶️"; }
+});
+document.getElementById("reverseBtnGame").addEventListener("click",()=>{ audio.currentTime=0; audio.play(); });
+
+// --- SECTION SWITCH ---
+const menu = document.getElementById("menu");
+const game = document.getElementById("game");
+const menuHighscore = document.querySelector("#menu h2 b"); // High score in menu
+
+document.getElementById("startGameBtn").addEventListener("click", ()=>{
+    menu.classList.remove("active");
+    game.classList.add("active");
+});
+document.getElementById("backMenuBtn").addEventListener("click", ()=>{
+    game.classList.remove("active");
+    menu.classList.add("active");
+});
+
+// --- GAME LOGIC ---
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let ballRadius = 15;
+let x = canvas.width/2;
+let y = canvas.height/2;
+let dx = 3;
+let dy = -3;
+let paddleHeight = 15;
+let paddleWidth = 100;
+let paddleX = (canvas.width - paddleWidth)/2;
+let rightPressed = false;
+let leftPressed = false;
+let score = 0;
+
+// Load highscore from localStorage
+let highscore = parseInt(localStorage.getItem('highscore')) || 0;
+menuHighscore.textContent = highscore;
+
+// Keyboard
+document.addEventListener("keydown", e=>{
+    if(e.key=="Right"||e.key=="ArrowRight") rightPressed=true;
+    if(e.key=="Left"||e.key=="ArrowLeft") leftPressed=true;
+});
+document.addEventListener("keyup", e=>{
+    if(e.key=="Right"||e.key=="ArrowRight") rightPressed=false;
+    if(e.key=="Left"||e.key=="ArrowLeft") leftPressed=false;
+});
+
+// Touch
+let isTouching=false;
+canvas.addEventListener("touchstart", e=>{
+    isTouching=true;
+    const touchX = e.touches[0].clientX - canvas.getBoundingClientRect().left;
+    paddleX = touchX - paddleWidth/2;
+});
+canvas.addEventListener("touchmove", e=>{
+    if(isTouching){
+        const touchX = e.touches[0].clientX - canvas.getBoundingClientRect().left;
+        paddleX = touchX - paddleWidth/2;
+        if(paddleX<0) paddleX=0;
+        if(paddleX>canvas.width-paddleWidth) paddleX=canvas.width-paddleWidth;
+    }
+    e.preventDefault();
+});
+canvas.addEventListener("touchend", ()=>{ isTouching=false; });
+
+// Draw functions
+function drawBall(){
+    ctx.beginPath();
+    ctx.arc(x, y, ballRadius, 0, Math.PI*2);
+    ctx.fillStyle = "#ff69b4";
+    ctx.fill();
+    ctx.closePath();
+}
+function drawPaddle(){
+    ctx.beginPath();
+    ctx.rect(paddleX, canvas.height - paddleHeight - 10, paddleWidth, paddleHeight);
+    ctx.fillStyle = "#ff85c1";
+    ctx.fill();
+    ctx.closePath();
+}
+function drawScore(){
+    ctx.font = "50px Poppins";
+    ctx.fillStyle = "#5a2a45";
+    ctx.fillText("Score: "+score, 8, 50);
+}
+
+// Update highscore in localStorage
+function updateHighscore(score){
+    if(score > highscore){
+        highscore = score;
+        localStorage.setItem('highscore', highscore);
+        menuHighscore.textContent = highscore;
+    }
+}
+
+function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawBall();
+    drawPaddle();
+    drawScore();
+
+    x += dx;
+    y += dy;
+
+    if(x + dx > canvas.width - ballRadius || x + dx < ballRadius) dx = -dx;
+    if(y + dy < ballRadius) dy = -dy;
+    else if(y + dy > canvas.height - ballRadius - 10){
+        if(x > paddleX && x < paddleX + paddleWidth){
+            dy = -dy;
+            score++;
+            updateHighscore(score);
+        } else {
+            // Game over
+            updateHighscore(score);
+            x = canvas.width/2;
+            y = canvas.height/2;
+            dx = 3;
+            dy = -3;
+            score = 0;
+        }
+    }
+
+    // Keyboard paddle movement
+    if(rightPressed && paddleX < canvas.width - paddleWidth) paddleX += 7;
+    if(leftPressed && paddleX > 0) paddleX -= 7;
+
+    requestAnimationFrame(draw);
+}
+draw();
+</script>
+
+</body>
+</html>
